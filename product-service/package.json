@@ -1,0 +1,23 @@
+{
+  "name": "product-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "tsc"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "tsx": "^4.19.4",
+    "@types/node": "latest",
+    "@types/express": "latest",
+    "@types/pg": "latest",
+    "@types/jsonwebtoken": "latest"
+  }
+}

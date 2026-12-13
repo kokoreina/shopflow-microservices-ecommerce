@@ -1,0 +1,177 @@
+services:
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: auth
+    volumes: [auth-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shopflow", "-d", "auth"]
+      interval: 3s
+      retries: 30
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: product
+    volumes: [product-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shopflow", "-d", "product"]
+      interval: 3s
+      retries: 30
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: order
+    volumes: [order-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shopflow", "-d", "order"]
+      interval: 3s
+      retries: 30
+  payment-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: payment
+    volumes: [payment-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shopflow", "-d", "payment"]
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [broker:/var/lib/rabbitmq]
+    hostname: rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 40
+  api-gateway:
+    build: ./api-gateway
+    ports: ["127.0.0.1:3000:3000"]
+    restart: on-failure
+    depends_on:
+      auth-service: {condition: service_started}
+      product-service: {condition: service_started}
+      cart-service: {condition: service_started}
+      order-service: {condition: service_started}
+      payment-service: {condition: service_started}
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - PRODUCT_SERVICE_URL=http://product-service:3002
+      - CART_SERVICE_URL=http://cart-service:3003
+      - ORDER_SERVICE_URL=http://order-service:3004
+      - PAYMENT_SERVICE_URL=http://payment-service:8005
+  product-service:
+    build: ./product-service
+    ports: ["127.0.0.1:3002:3002"]
+    restart: on-failure
+    depends_on:
+      product-db: {condition: service_healthy}
+    environment:
+      - DATABASE_URL=postgresql://shopflow:shopflow_dev@product-db:5432/product
+      - JWT_SECRET=${JWT_SECRET:-local-only-shopflow-signing-key-change-me}
+  cart-service:
+    build: ./cart-service
+    ports: ["127.0.0.1:3003:3003"]
+    restart: on-failure
+    depends_on:
+      redis: {condition: service_healthy}
+      product-service: {condition: service_started}
+    environment:
+      - PRODUCT_SERVICE_URL=http://product-service:3002
+      - JWT_SECRET=${JWT_SECRET:-local-only-shopflow-signing-key-change-me}
+      - REDIS_URL=redis://redis:6379/0
+  order-service:
+    build: ./order-service
+    ports: ["127.0.0.1:3004:3004"]
+    restart: on-failure
+    depends_on:
+      order-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      auth-service: {condition: service_started}
+      product-service: {condition: service_started}
+      cart-service: {condition: service_started}
+      payment-service: {condition: service_started}
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - PRODUCT_SERVICE_URL=http://product-service:3002
+      - CART_SERVICE_URL=http://cart-service:3003
+      - PAYMENT_SERVICE_URL=http://payment-service:8005
+      - DATABASE_URL=postgresql://shopflow:shopflow_dev@order-db:5432/order
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - SERVICE_KEY=${SERVICE_KEY:-local-only-shopflow-internal}
+  web-storefront:
+    build: ./web-storefront
+    ports: ["127.0.0.1:5173:5173"]
+    restart: on-failure
+    depends_on:
+      api-gateway: {condition: service_started}
+    environment:
+      - VITE_API_URL=/api
+  admin-portal:
+    build: ./admin-portal
+    ports: ["127.0.0.1:5174:5174"]
+    restart: on-failure
+    depends_on:
+      api-gateway: {condition: service_started}
+    environment:
+      - VITE_API_URL=/api
+  auth-service:
+    build: ./auth-service
+    ports: ["127.0.0.1:8001:8001"]
+    restart: on-failure
+    depends_on:
+      auth-db: {condition: service_healthy}
+    environment:
+      - DATABASE_URL=postgresql://shopflow:shopflow_dev@auth-db:5432/auth
+      - JWT_SECRET=${JWT_SECRET:-local-only-shopflow-signing-key-change-me}
+      - ADMIN_CODE=${ADMIN_CODE:-}
+  payment-service:
+    build: ./payment-service
+    ports: ["127.0.0.1:8005:8005"]
+    restart: on-failure
+    depends_on:
+      payment-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    environment:
+      - DATABASE_URL=postgresql://shopflow:shopflow_dev@payment-db:5432/payment
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - SERVICE_KEY=${SERVICE_KEY:-local-only-shopflow-internal}
+      - STRIPE_API_KEY=${STRIPE_API_KEY:-}
+      - JWT_SECRET=${JWT_SECRET:-local-only-shopflow-signing-key-change-me}
+  notification-service:
+    build: ./notification-service
+    ports: ["127.0.0.1:8006:8006"]
+    restart: on-failure
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-}
+      - SENDGRID_FROM=${SENDGRID_FROM:-}
+  nginx:
+    build: ./nginx
+    ports: ["127.0.0.1:8080:80"]
+    restart: on-failure
+    depends_on:
+      web-storefront: {condition: service_started}
+      admin-portal: {condition: service_started}
+      api-gateway: {condition: service_started}
+volumes:
+  auth-data:
+  product-data:
+  order-data:
+  payment-data:
+  broker:

@@ -1,0 +1,58 @@
+body {
+  background: #f2f5f6;
+  color: #153531;
+  font: 16px system-ui;
+}
+main {
+  width: min(92%, 1100px);
+  margin: 56px auto;
+}
+a,
+.paid {
+  color: #147451;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 54px);
+  letter-spacing: -0.04em;
+}
+form {
+  display: grid;
+  max-width: 400px;
+  gap: 12px;
+}
+input,
+button {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid #ced9df;
+  padding: 14px;
+}
+button {
+  cursor: pointer;
+  color: white;
+  background: #153531;
+}
+main > div {
+  overflow: auto;
+  background: white;
+  border-radius: 12px;
+  padding: 12px;
+}
+table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 16px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e6ecef;
+}
+th {
+  background: #e4eeeb;
+}
+.failed,
+[role='alert'] {
+  color: #ad3821;
+}

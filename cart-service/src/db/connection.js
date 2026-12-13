@@ -1,0 +1,4 @@
+import { createClient } from 'redis';
+export const redis = createClient({ url: process.env.REDIS_URL });
+redis.on('error', (err) => console.error(err.message));
+export const init = () => redis.connect();

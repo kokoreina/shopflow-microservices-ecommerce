@@ -1,0 +1,20 @@
+const base = import.meta.env.VITE_API_URL || '/api';
+export async function api(path, method = 'GET', data = undefined) {
+  const token = sessionStorage.getItem('admin');
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  const value = await res.json().catch(() => null);
+  if (!res.ok)
+    throw new Error(
+      typeof value?.detail === 'string'
+        ? value.detail
+        : 'Yêu cầu thất bại (' + res.status + ')',
+    );
+  return value;
+}
