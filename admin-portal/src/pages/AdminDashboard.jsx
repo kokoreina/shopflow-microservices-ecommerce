@@ -26,6 +26,7 @@ export default function AdminDashboard() {
       {error && <p role="alert">{error}</p>}
       {orders ? (
         <>
+          <p>Tổng tiền đã thu chỉ tính các đơn đã thanh toán trong danh sách bên dưới.</p>
           <button onClick={() => refresh()}>Làm mới</button>{' '}
           <button
             onClick={() => {
