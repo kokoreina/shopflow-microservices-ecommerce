@@ -3,8 +3,9 @@ import type { Product } from '../api/store';
 import { money } from '../utils/money';
 export function ProductCard({ p, add }: { p: Product; add: () => void }) {
   return (
-    <article className="product">
+    <article className="product product--new">
       <div className="art">
+        <span className="product-badge">Mới</span>
         <svg
           width="145"
           height="145"
