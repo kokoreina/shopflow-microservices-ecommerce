@@ -9,6 +9,7 @@ export default function OrderTable({ orders }) {
           <tr>
             <th>Đơn hàng</th>
             <th>Email</th>
+            <th>Mã giảm giá</th>
             <th>Tổng</th>
             <th>Trạng thái</th>
           </tr>
@@ -18,6 +19,7 @@ export default function OrderTable({ orders }) {
             <tr key={order.id}>
               <td>{order.id}</td>
               <td>{order.email}</td>
+              <td>{order.coupon ?? '—'}</td>
               <td>{money(order.total)}</td>
               <td className={order.status}>{statusBadge(order.status)}</td>
             </tr>
