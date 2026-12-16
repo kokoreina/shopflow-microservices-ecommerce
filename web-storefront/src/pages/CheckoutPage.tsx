@@ -13,6 +13,7 @@ export function CheckoutPage({
   return (
     <aside>
       <h2>Giỏ hàng</h2>
+      <p>Đây là giao dịch thử nghiệm. Bạn sẽ không bị trừ tiền.</p>
       <CartSummary cart={cart} remove={remove} />
       <button disabled={!cart.total} onClick={pay}>
         Thanh toán thử
