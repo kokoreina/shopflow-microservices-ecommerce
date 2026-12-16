@@ -8,9 +8,10 @@ def create_intent(amount, order_id):
         return {"id": "demo_" + uuid4().hex, "status": "succeeded"}
     if not key.startswith("sk_test_"):
         raise ValueError("Only Stripe sandbox supported")
+    idempotency_key = f"payment-intent:{order_id}"
     response = httpx.post(
         "https://api.stripe.com/v1/payment_intents",
-        headers={"Authorization": f"Bearer {key}"},
+        headers={"Authorization": f"Bearer {key}", "Idempotency-Key": idempotency_key},
         data={
             "amount": amount,
             "currency": "usd",
