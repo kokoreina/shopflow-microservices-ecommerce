@@ -12,6 +12,7 @@ export async function publishOrder(order: {
       order_id: order.id,
       email: order.email,
       total: order.total,
+      shippingPriority: order.total >= 20000 ? 'express' : 'standard',
     };
     channel.sendToQueue('order.created', Buffer.from(JSON.stringify(payload)), {
       persistent: true,
